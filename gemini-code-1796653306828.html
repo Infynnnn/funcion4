@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TikTok Live Coin Auction Overlay</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap');
+
+    :root {
+      --bg-card: #141518;
+      --bg-item: #1c1e22;
+      --border-subtle: #2a2d34;
+      --text-main: #ffffff;
+      --text-muted: #9ca3af;
+      --gold: #eab308;
+      --silver: #94a3b8;
+      --bronze: #b45309;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', sans-serif;
+    }
+
+    body {
+      background: transparent;
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    /* KHUNG WIDGET CHÍNH */
+    .auction-wrapper {
+      position: relative;
+      width: 400px;
+      border-radius: 20px;
+      padding: 4px;
+      background: linear-gradient(135deg, #d4e157 0%, #66bb6a 50%, #26a69a 100%);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .auction-container {
+      background: var(--bg-card);
+      border-radius: 17px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* HEADER & TIMER */
+    .header-box {
+      background: #18191d;
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 16px 14px;
+      text-align: center;
+      position: relative;
+    }
+
+    .vouch-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(249, 115, 22, 0.12);
+      border: 1px solid rgba(249, 115, 22, 0.45);
+      color: #fb923c;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .auction-title {
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      color: #f8fafc;
+      margin-bottom: 6px;
+      word-break: break-word;
+    }
+
+    .timer-display {
+      font-size: 54px;
+      font-weight: 900;
+      line-height: 1.05;
+      letter-spacing: 2px;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+      transition: color 0.25s ease, transform 0.2s ease;
+    }
+
+    .timer-display.urgent {
+      color: #ef4444;
+      animation: pulse 0.8s infinite alternate;
+    }
+
+    .timer-display.overtime {
+      color: #facc15;
+    }
+
+    @keyframes pulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.04); }
+    }
+
+    .extra-time-text {
+      margin-top: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .status-banner {
+      display: none;
+      margin-top: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(234, 179, 8, 0.18);
+      color: #fde047;
+    }
+
+    /* LEADERBOARD */
+    .leaderboard {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .rank-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--bg-item);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 10px 14px;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s;
+    }
+
+    .rank-card.highlight {
+      border-color: #eab308;
+      box-shadow: 0 0 18px rgba(234, 179, 8, 0.25);
+      transform: scale(1.02);
+    }
+
+    .rank-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 15px;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .rank-1 .rank-badge { background: var(--gold); color: #111; }
+    .rank-2 .rank-badge { background: var(--silver); color: #111; }
+    .rank-3 .rank-badge { background: var(--bronze); color: #fff; }
+
+    .avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #2f333d;
+      object-fit: cover;
+      border: 2px solid #3f4451;
+      flex-shrink: 0;
+    }
+
+    .user-info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      overflow: hidden;
+      flex: 1;
+    }
+
+    .username {
+      font-size: 16px;
+      font-weight: 700;
+      color: #f1f5f9;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .coins {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 16px;
+      font-weight: 800;
+      color: #f8fafc;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .coin-icon {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #fde047, #d97706);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      color: #78350f;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    /* BẢNG ĐIỀU KHIỂN */
+    .toggle-panel-btn {
+      position: fixed;
+      bottom: 14px;
+      right: 14px;
+      background: rgba(24, 25, 29, 0.85);
+      color: #fff;
+      border: 1px solid #3f4451;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      cursor: pointer;
+      z-index: 100;
+      opacity: 0.35;
+      transition: opacity 0.2s;
+    }
+    .toggle-panel-btn:hover { opacity: 1; }
+
+    .control-panel {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      width: 320px;
+      background: #141518;
+      border: 1px solid #2e323b;
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 15px 40px rgba(0,0,0,0.7);
+      z-index: 99;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .control-panel.hidden {
+      display: none;
+    }
+
+    .control-panel h3 {
+      font-size: 14px;
+      color: #fb923c;
+      margin-bottom: 2px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .conn-dot {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: #27272a;
+      color: #a1a1aa;
+    }
+    .conn-dot.online {
+      background: rgba(34, 197, 94, 0.2);
+      color: #4ade80;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field-group label {
+      font-size: 11px;
+      color: #9ca3af;
+      font-weight: 600;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    input[type="text"], input[type="number"] {
+      width: 100%;
+      background: #1e2025;
+      border: 1px solid #323640;
+      color: #fff;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: #fb923c;
+    }
+
+    .test-box {
+      background: #191b20;
+      border: 1px dashed #3b404d;
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .test-box-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #facc15;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #e5e7eb;
+      margin-top: 2px;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    button.btn {
+      padding: 8px 10px;
+      border: none;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    button.btn:hover { opacity: 0.9; }
+    .btn-connect { background: #22c55e; color: #052e16; grid-column: span 2; }
+    .btn-start { background: #eab308; color: #111; }
+    .btn-pause { background: #3b82f6; color: #fff; }
+    .btn-reset { background: #ef4444; color: #fff; }
+    .btn-test { background: #f97316; color: #fff; grid-column: span 2; }
+  </style>
+</head>
+<body>
+
+  <!-- OVERLAY HIỂN THỊ TRÊN LIVE -->
+  <div class="auction-wrapper">
+    <div class="auction-container">
+      <div class="header-box">
+        <div class="vouch-badge">
+          <span>✔</span>
+          <span id="ui-vouch">Vouch: 128</span>
+        </div>
+        <div class="auction-title" id="ui-title">Retro Jersey Auction</div>
+        <div class="timer-display" id="ui-timer">01:45</div>
+        <div class="extra-time-text" id="ui-extra-label">(+ Extra time: 20s)</div>
+        <div class="status-banner" id="ui-status"></div>
+      </div>
+
+      <div class="leaderboard" id="ui-leaderboard"></div>
+    </div>
+  </div>
+
+  <!-- NÚT BẬT/TẮT PANEL -->
+  <button class="toggle-panel-btn" onclick="togglePanel()">⚙ Cài đặt (Phím H)</button>
+
+  <!-- BẢNG ĐIỀU KHIỂN -->
+  <div class="control-panel" id="control-panel">
+    <h3>
+      <span>Cấu hình Đấu Giá</span>
+      <span class="conn-dot" id="conn-status">Chưa kết nối</span>
+    </h3>
+
+    <div class="field-group">
+      <label>TikTok ID (không cần @)</label>
+      <input type="text" id="inp-tiktok-id" placeholder="vd: username_tiktok" />
+    </div>
+    <button class="btn btn-connect" onclick="connectTikTok()">Kết nối TikTok Live</button>
+
+    <div class="field-group">
+      <label>Tên phiên đấu giá</label>
+      <input type="text" id="inp-title" value="Retro Jersey Auction" oninput="syncSettings()" />
+    </div>
+
+    <div class="field-row">
+      <div class="field-group">
+        <label>Vouch / Mã phiên</label>
+        <input type="text" id="inp-vouch" value="Vouch: 128" oninput="syncSettings()" />
+      </div>
+      <div class="field-group">
+        <label>Thời gian (giây)</label>
+        <input type="number" id="inp-duration" value="105" min="5" />
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field-group">
+        <label>Extra time (giây)</label>
+        <input type="number" id="inp-extra" value="20" min="0" oninput="syncSettings()" />
+      </div>
+      <div class="field-group">
+        <label>Thêm giờ khi hòa (giây)</label>
+        <input type="number" id="inp-tie-extra" value="30" min="5" />
+      </div>
+    </div>
+
+    <label class="checkbox-row">
+      <input type="checkbox" id="chk-tie-extend" checked />
+      <span>Tự động thêm giờ nếu Top 1 & 2 hòa xu</span>
+    </label>
+
+    <!-- KHU VỰC TEST TÙY CHỈNH TÊN & SỐ XU -->
+    <div class="test-box">
+      <div class="test-box-title">Giả lập tặng quà (Test)</div>
+      <div class="field-row">
+        <div class="field-group">
+          <label>Tên người gửi</label>
+          <input type="text" id="inp-test-name" value="Aria" placeholder="Nhập tên..." />
+        </div>
+        <div class="field-group">
+          <label>Số xu gửi</label>
+          <input type="number" id="inp-test-coins" value="1500" min="1" step="1" />
+        </div>
+      </div>
+      <button class="btn btn-test" onclick="simulateGift()">🎁 Gửi xu Test</button>
+    </div>
+
+    <div class="btn-grid">
+      <button class="btn btn-start" onclick="startTimer()">▶ Bắt đầu</button>
+      <button class="btn btn-pause" onclick="pauseTimer()">⏸ Tạm dừng</button>
+      <button class="btn btn-reset" style="grid-column: span 2;" onclick="resetAuction()">↻ Reset phiên</button>
+    </div>
+  </div>
+
+  <script>
+    let bidders = {}; // { keyId: { nickname, avatar, coins } }
+    let remainingSeconds = 105;
+    let extraTimeSeconds = 20;
+    let tieExtendSeconds = 30;
+    let timerInterval = null;
+    let isRunning = false;
+    let ws = null;
+
+    const DEFAULT_AVATAR = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23333842'/><circle cx='50' cy='38' r='18' fill='%238c93a0'/><path d='M20 88c0-17 13-30 30-30s30 13 30 30' fill='%238c93a0'/></svg>";
+
+    function formatCoins(num) {
+      return Math.floor(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function showStatus(msg) {
+      const el = document.getElementById('ui-status');
+      if (!msg) {
+        el.style.display = 'none';
+        return;
+      }
+      el.textContent = msg;
+      el.style.display = 'inline-block';
+    }
+
+    function syncSettings() {
+      const title = document.getElementById('inp-title').value || 'Live Auction';
+      const vouch = document.getElementById('inp-vouch').value || 'Vouch: 0';
+      extraTimeSeconds = parseInt(document.getElementById('inp-extra').value, 10) || 0;
+      tieExtendSeconds = parseInt(document.getElementById('inp-tie-extra').value, 10) || 15;
+
+      document.getElementById('ui-title').textContent = title;
+      document.getElementById('ui-vouch').textContent = vouch;
+      document.getElementById('ui-extra-label').textContent = `(+ Extra time: ${extraTimeSeconds}s)`;
+    }
+
+    function updateTimerUI() {
+      const timerEl = document.getElementById('ui-timer');
+      timerEl.textContent = formatTime(remainingSeconds);
+      if (remainingSeconds <= 10 && remainingSeconds > 0 && isRunning) {
+        timerEl.classList.add('urgent');
+      } else {
+        timerEl.classList.remove('urgent');
+      }
+    }
+
+    function renderLeaderboard(highlightUserId = null) {
+      const container = document.getElementById('ui-leaderboard');
+      const sorted = Object.entries(bidders)
+        .map(([id, data]) => ({ id, ...data }))
+        .sort((a, b) => b.coins - a.coins);
+
+      const slots = [
+        sorted[0] || { id: 'empty1', nickname: 'Đang chờ...', avatar: DEFAULT_AVATAR, coins: 0 },
+        sorted[1] || { id: 'empty2', nickname: 'Đang chờ...', avatar: DEFAULT_AVATAR, coins: 0 },
+        sorted[2] || { id: 'empty3', nickname: 'Đang chờ...', avatar: DEFAULT_AVATAR, coins: 0 }
+      ];
+
+      container.innerHTML = slots.map((user, idx) => {
+        const rank = idx + 1;
+        const isHighlight = user.id === highlightUserId ? 'highlight' : '';
+        return `
+          <div class="rank-card rank-${rank} ${isHighlight}">
+            <div class="rank-badge">${rank}</div>
+            <img class="avatar" src="${user.avatar || DEFAULT_AVATAR}" onerror="this.src='${DEFAULT_AVATAR}'" />
+            <div class="user-info">
+              <div class="username">${escapeHtml(user.nickname)}</div>
+              <div class="coins">
+                <span class="coin-icon">●</span>
+                <span>${formatCoins(user.coins)}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function handleGiftEvent({ userId, nickname, avatar, coinValue }) {
+      if (!coinValue || coinValue <= 0) return;
+
+      const prevSorted = Object.entries(bidders).sort((a, b) => b[1].coins - a[1].coins);
+      const prevTop1Id = prevSorted[0] ? prevSorted[0][0] : null;
+      const prevTop1Coins = prevSorted[0] ? prevSorted[0][1].coins : 0;
+
+      if (!bidders[userId]) {
+        bidders[userId] = { nickname, avatar: avatar || DEFAULT_AVATAR, coins: 0 };
+      }
+      bidders[userId].nickname = nickname || bidders[userId].nickname;
+      if (avatar) bidders[userId].avatar = avatar;
+      bidders[userId].coins += coinValue;
+
+      const newCoins = bidders[userId].coins;
+
+      if (isRunning && extraTimeSeconds > 0 && remainingSeconds <= extraTimeSeconds) {
+        if (newCoins >= prevTop1Coins && (userId !== prevTop1Id || prevSorted.length === 0)) {
+          remainingSeconds = extraTimeSeconds;
+          showStatus(`⚡ EXTRA TIME! +${extraTimeSeconds}s`);
+          updateTimerUI();
+        }
+      }
+
+      renderLeaderboard(userId);
+    }
+
+    function startTimer() {
+      if (isRunning) return;
+      if (remainingSeconds <= 0) {
+        remainingSeconds = parseInt(document.getElementById('inp-duration').value, 10) || 60;
+      }
+      isRunning = true;
+      showStatus('');
+      updateTimerUI();
+
+      timerInterval = setInterval(() => {
+        if (remainingSeconds > 0) {
+          remainingSeconds--;
+          updateTimerUI();
+        } else {
+          checkEndOrTie();
+        }
+      }, 1000);
+    }
+
+    function pauseTimer() {
+      isRunning = false;
+      clearInterval(timerInterval);
+      document.getElementById('ui-timer').classList.remove('urgent');
+    }
+
+    function resetAuction() {
+      pauseTimer();
+      bidders = {};
+      remainingSeconds = parseInt(document.getElementById('inp-duration').value, 10) || 105;
+      document.getElementById('ui-timer').classList.remove('overtime');
+      showStatus('');
+      syncSettings();
+      updateTimerUI();
+      renderLeaderboard();
+    }
+
+    function checkEndOrTie() {
+      const sorted = Object.values(bidders).sort((a, b) => b.coins - a.coins);
+      const tieExtendEnabled = document.getElementById('chk-tie-extend').checked;
+
+      if (tieExtendEnabled && sorted.length >= 2 && sorted[0].coins > 0 && sorted[0].coins === sorted[1].coins) {
+        tieExtendSeconds = parseInt(document.getElementById('inp-tie-extra').value, 10) || 30;
+        remainingSeconds = tieExtendSeconds;
+        document.getElementById('ui-timer').classList.add('overtime');
+        showStatus(`🔥 HÒA TOP 1! +${tieExtendSeconds}s HIỆP PHỤ`);
+        updateTimerUI();
+        return;
+      }
+
+      pauseTimer();
+      if (sorted.length > 0 && sorted[0].coins > 0) {
+        showStatus(`🏆 NGƯỜI THẮNG: ${sorted[0].nickname.toUpperCase()}`);
+      } else {
+        showStatus(`⌛ KẾT THÚC PHIÊN ĐẤU GIÁ`);
+      }
+    }
+
+    function connectTikTok() {
+      const rawId = document.getElementById('inp-tiktok-id').value.trim().replace(/^@/, '');
+      if (!rawId) {
+        alert('Vui lòng nhập TikTok ID của bạn!');
+        return;
+      }
+
+      if (ws) {
+        ws.close();
+      }
+
+      const statusEl = document.getElementById('conn-status');
+      statusEl.textContent = 'Đang kết nối...';
+      statusEl.classList.remove('online');
+
+      const wsUrl = `wss://ws.eulerstream.com/?uniqueId=${encodeURIComponent(rawId)}&features.useMobile=true`;
+      ws = new WebSocket(wsUrl);
+
+      ws.onopen = () => {
+        statusEl.textContent = `Đã nối: @${rawId}`;
+        statusEl.classList.add('online');
+      };
+
+      ws.onmessage = (event) => {
+        try {
+          const payload = JSON.parse(event.data);
+          const messages = payload.messages || [payload];
+
+          messages.forEach(msg => {
+            if (msg.type === 'WebcastGiftMessage' || msg.giftId || msg.diamondCount) {
+              const data = msg.data || msg;
+              const user = data.user || {};
+              const gift = data.giftDetails || data.gift || {};
+
+              const isStreakable = gift.type === 1 || data.giftType === 1;
+              const isRepeatEnd = data.repeatEnd === true || data.repeatEnd === 1;
+              if (isStreakable && !isRepeatEnd) return;
+
+              const diamondCount = gift.diamondCount || data.diamondCount || 1;
+              const repeatCount = data.repeatCount || 1;
+              const totalCoins = diamondCount * repeatCount;
+
+              handleGiftEvent({
+                userId: user.uniqueId || user.userId || user.nickname,
+                nickname: user.nickname || user.uniqueId || 'Ẩn danh',
+                avatar: user.profilePictureUrl || (user.avatarThumb && user.avatarThumb.urlList && user.avatarThumb.urlList[0]),
+                coinValue: totalCoins
+              });
+            }
+          });
+        } catch (err) {
+          console.error('Lỗi parse gói tin TikTok:', err);
+        }
+      };
+
+      ws.onerror = () => {
+        statusEl.textContent = 'Lỗi kết nối (Kiểm tra phiên Live)';
+        statusEl.classList.remove('online');
+      };
+
+      ws.onclose = () => {
+        statusEl.textContent = 'Đã ngắt kết nối';
+        statusEl.classList.remove('online');
+      };
+    }
+
+    // GỬI XU TEST THEO TÊN & SỐ XU TÙY CHỈNH
+    function simulateGift() {
+      const rawName = document.getElementById('inp-test-name').value.trim();
+      const coins = parseInt(document.getElementById('inp-test-coins').value, 10);
+
+      if (!rawName) {
+        alert('Vui lòng nhập tên người gửi test!');
+        return;
+      }
+      if (!coins || coins <= 0) {
+        alert('Số xu test phải lớn hơn 0!');
+        return;
+      }
+
+      const normalizedId = 'test_' + rawName.toLowerCase().replace(/\s+/g, '_');
+      handleGiftEvent({
+        userId: normalizedId,
+        nickname: rawName,
+        avatar: DEFAULT_AVATAR,
+        coinValue: coins
+      });
+    }
+
+    function togglePanel() {
+      document.getElementById('control-panel').classList.toggle('hidden');
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key.toLowerCase() === 'h' && document.activeElement.tagName !== 'INPUT') {
+        togglePanel();
+      }
+    });
+
+    // Nhấn Enter trong ô tên hoặc số xu test để gửi ngay
+    ['inp-test-name', 'inp-test-coins'].forEach(id => {
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && document.activeElement && document.activeElement.id === id) {
+          e.preventDefault();
+          simulateGift();
+        }
+      });
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('title')) document.getElementById('inp-title').value = params.get('title');
+      if (params.get('vouch')) document.getElementById('inp-vouch').value = params.get('vouch');
+      if (params.get('time')) {
+        document.getElementById('inp-duration').value = params.get('time');
+        remainingSeconds = parseInt(params.get('time'), 10);
+      }
+      if (params.get('extra')) document.getElementById('inp-extra').value = params.get('extra');
+      if (params.get('tie')) document.getElementById('inp-tie-extra').value = params.get('tie');
+      if (params.get('hide') === '1') togglePanel();
+
+      syncSettings();
+      updateTimerUI();
+      renderLeaderboard();
+
+      if (params.get('id')) {
+        document.getElementById('inp-tiktok-id').value = params.get('id');
+        connectTikTok();
+      }
+    });
+  </script>
+</body>
+</html>
